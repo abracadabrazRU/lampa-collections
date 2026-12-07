@@ -158,7 +158,7 @@
         function installAutoScroll() {
             if (window._podbor_autoscroll_ready) return; window._podbor_autoscroll_ready = true;
             var isLoadingMore = false, lastTriggerTime = 0;
-            setInterval(function() {
+            if (window._podborScrollTimer) clearInterval(window._podborScrollTimer); window._podborScrollTimer = setInterval(function() {
                 if (document.hidden || (document.body && document.body.classList.contains("player--open"))) return;
                 var active = Lampa.Activity && Lampa.Activity.active ? Lampa.Activity.active() : null;
                 if (!active || active.component !== "category_full" || (!active.podbor_custom && !isOurUrl(active.url))) return;
@@ -190,10 +190,10 @@
         function clearAllCache() { memoryCache = {}; memoryCacheKeys = []; cursorByUrl = {}; try { for (var i = sessionStorage.length - 1; i >= 0; i--) { var k = sessionStorage.key(i); if (k && k.indexOf("podbor_c_") === 0) sessionStorage.removeItem(k); } } catch (e) {} }
         function init() {
             initLang(); initDefaults(); installTmdbHook(); installAutoScroll(); registerMainRows(); setTimeout(function() { r.forEach(syncMenu); }, 500);
-            if (Lampa.Manifest && Array.isArray(Lampa.Manifest.plugins)) { Lampa.Manifest.plugins.push({ type: 'video', version: '1.0.0', name: tr('podbor_title'), description: 'Умные подборки фильмов и сериалов', component: 'porborki' }); }
+            if (Lampa.Manifest && Array.isArray(Lampa.Manifest.plugins)) { Lampa.Manifest.plugins = Lampa.Manifest.plugins.filter(function(p){ return !(p && p.component === 'porborki'); }); Lampa.Manifest.plugins.push({ type: 'video', version: '1.0.0', name: tr('podbor_title'), description: 'Умные подборки фильмов и сериалов', component: 'porborki' }); }
             Lampa.SettingsApi.addComponent({ component: "porborki", icon: s, name: tr("podbor_title") });
             Lampa.SettingsApi.addParam({ component: "porborki", param: { name: SORT_STORAGE, type: "select", values: { "new": tr("podbor_sort_new"), "popularity": tr("podbor_sort_popularity"), "rating": tr("podbor_sort_rating"), "default": tr("podbor_sort_default") }, default: SORT_DEFAULT }, field: { name: tr("podbor_sort_title") }, onChange: function(val) { clearAllCache(); Lampa.Storage.set(SORT_STORAGE, val); } });
-            r.forEach(function(item) { Lampa.SettingsApi.addParam({ component: "porborki", param: { name: item.storage, type: "select", values: { "0": tr("podbor_place_hide"), "1": tr("podbor_place_menu"), "2": tr("podbor_place_main"), "3": tr("podbor_place_both") }, default: item.default }, field: { name: tr(item.langKey) }, onChange: function(val) { Lampa.Storage.set(item.storage, val); syncMenu(item); if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show('Изменения для главной применятся после обновления'); } }); });
+            r.forEach(function(item) { Lampa.SettingsApi.addParam({ component: "porborki", param: { name: item.storage, type: "select", values: { "0": tr("podbor_place_hide"), "1": tr("podbor_place_menu"), "2": tr("podbor_place_main"), "3": tr("podbor_place_both") }, default: item.default }, field: { name: tr(item.langKey) }, onChange: function(val) { Lampa.Storage.set(item.storage, val); syncMenu(item); if (Lampa.Noty && Lampa.Noty.show) Lampa.Noty.show(tr('podbor_reload_noty')); } }); });
         }
         window.appready ? init() : Lampa.Listener.follow("app", function(e) { "ready" === e.type && init(); });
     }
